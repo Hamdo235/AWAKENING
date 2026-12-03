@@ -1,277 +1,155 @@
-// AWAKENING — données : éléments, capacités, combinaisons, stades d'Éveil, équipement, ennemis, boss, régions, histoire
+// AWAKENING — données : éléments, pouvoirs, fusions, passifs, ennemis, événements de la boucle, souvenirs, améliorations
 (function () {
-  // ---------- Éléments ----------
+  const AW = window.AW;
+  AW.LOOP_TIME = 600;
+
   AW.ELEMENTS = {
-    feu: { name: 'Feu', color: 0xff6a24, glow: 0xffc040, icon: '🔥', passive: 'Les brûlures se propagent aux ennemis proches.' },
-    foudre: { name: 'Foudre', color: 0x4ac0ff, glow: 0xe6f8ff, icon: '⚡', passive: '+15% de chances de coup critique.' },
-    telekinesie: { name: 'Télékinésie', color: 0xc070ff, glow: 0xf0d8ff, icon: '✋', passive: 'Les objets et ennemis lancés font 2× plus de dégâts.' },
-    gravite: { name: 'Gravité', color: 0x8a6aff, glow: 0x2a1a60, icon: '🌀', passive: 'Les ennemis proches de toi sont ralentis.' },
-    temps: { name: 'Temps', color: 0xffd040, glow: 0xfff4c0, icon: '⏳', passive: 'Les esquives parfaites ralentissent le temps plus longtemps.' },
-    espace: { name: 'Espace', color: 0x40ffe0, glow: 0xc0fff8, icon: '✦', passive: 'La téléportation courte ne coûte plus d\'énergie.' },
-    vide: { name: 'Vide', color: 0x9a40ff, glow: 0x05000a, icon: '◉', passive: 'Les attaques du Vide ignorent les boucliers et les armures.' },
+    feu: { name: 'Feu', color: 0xff6a2a, power: 'braise', g: 'F' },
+    foudre: { name: 'Foudre', color: 0x4ad6ff, power: 'arc', g: 'Z' },
+    tele: { name: 'Télékinésie', color: 0xc77dff, power: 'orbite', g: 'T' },
+    gravite: { name: 'Gravité', color: 0x6f7bff, power: 'puits', g: 'G' },
+    temps: { name: 'Temps', color: 0xffd04a, power: 'sablier', g: 'H' },
+    espace: { name: 'Espace', color: 0x3dffb5, power: 'faille', g: 'E' },
+    vide: { name: 'Vide', color: 0xff4fd8, power: 'neant', g: 'V' }
   };
-  AW.ELEMENT_ORDER = ['feu', 'foudre', 'telekinesie', 'gravite', 'temps', 'espace', 'vide'];
+  AW.BASE_ELEMENTS = ['feu', 'foudre', 'tele'];
+  AW.unlockedElements = () => Object.keys(AW.ELEMENTS).filter(e => AW.BASE_ELEMENTS.includes(e) || AW.meta.mem['el_' + e]);
 
-  // ---------- Capacités (kind = implémentation dans powers.js) ----------
-  const A = (id, el, name, cost, cd, kind, desc, p = {}) => ({ id, el, name, cost, cd, kind, desc, p });
-  AW.ABILITIES = [
-    A('fireball', 'feu', 'Boule de feu', 12, 0.6, 'projectile', 'Une boule de feu qui explose à l\'impact.', { speed: 42, dmg: 2.2, radius: 3, burn: 3, size: 0.55 }),
-    A('flamedash', 'feu', 'Ruée de flammes', 15, 3, 'dash', 'Tu traverses tes ennemis en laissant une traînée de feu.', { dist: 14, dmg: 2, burn: 3 }),
-    A('firexplosion', 'feu', 'Explosion ardente', 25, 6, 'nova', 'Une explosion de feu autour de toi.', { radius: 8, dmg: 4, burn: 4 }),
-    A('flamewall', 'feu', 'Mur de flammes', 22, 8, 'wall', 'Un mur de feu qui brûle et bloque les tirs.', { len: 12, dur: 6, dmg: 1.2 }),
-    A('meteor', 'feu', 'Frappe météore', 35, 12, 'meteor', 'Un météore s\'écrase sur ta cible.', { radius: 9, dmg: 9 }),
-    A('inferno', 'feu', 'Transformation Inferno', 40, 25, 'buff', 'Pendant 10 s, ton corps devient flamme : tes coups brûlent tout autour.', { buff: 'inferno', dur: 10 }),
+  const L = (arr, lv) => arr[Math.min(arr.length, lv) - 1];
+  // pouvoirs automatiques : chacun se déclenche tout seul selon son rythme
+  AW.POWERS = {
+    braise: { el: ['feu'], name: 'Braise', max: 5, s: lv => ({ cd: L([1.2, 1.1, 1.0, 0.9, 0.8], lv), n: L([1, 1, 2, 2, 3], lv), dmg: L([14, 18, 22, 27, 32], lv), r: L([2.4, 2.7, 3, 3.3, 3.8], lv), burn: lv >= 5 }),
+      desc: ['Lance une boule de feu qui explose sur l\'ennemi le plus proche.', '+ dégâts, + explosion', '2 boules de feu', '+ dégâts, + explosion', '3 boules, le sol brûle'] },
+    arc: { el: ['foudre'], name: 'Arc', max: 5, s: lv => ({ cd: L([1.4, 1.3, 1.15, 1.05, 0.9], lv), n: L([3, 4, 5, 6, 8], lv), dmg: L([11, 14, 17, 21, 25], lv), range: 10 }),
+      desc: ['Un éclair saute d\'ennemi en ennemi.', '+1 rebond, + dégâts', '+1 rebond, plus rapide', '+1 rebond, + dégâts', '8 rebonds'] },
+    orbite: { el: ['tele'], name: 'Orbite', max: 5, s: lv => ({ n: L([2, 3, 3, 4, 5], lv), dmg: L([9, 10, 13, 15, 19], lv), r: L([3.2, 3.4, 3.8, 4.0, 4.4], lv), spin: L([2.4, 2.6, 2.9, 3.1, 3.4], lv) }),
+      desc: ['Des débris tournent autour de toi et repoussent les ennemis.', '+1 débris', '+ dégâts, + portée', '+1 débris', '5 débris, rotation rapide'] },
+    puits: { el: ['gravite'], name: 'Puits', max: 5, s: lv => ({ cd: L([4, 3.6, 3.2, 2.9, 2.6], lv), r: L([4, 4.5, 5, 5.5, 6.2], lv), dmg: L([6, 7, 9, 11, 14], lv), dur: L([2.4, 2.6, 2.8, 3, 3.4], lv) }),
+      desc: ['Ouvre un puits de gravité qui aspire et écrase les ennemis.', '+ rayon', '+ dégâts, plus fréquent', '+ rayon, + durée', 'puits énorme'] },
+    sablier: { el: ['temps'], name: 'Sablier', max: 5, s: lv => ({ cd: L([3.4, 3.1, 2.8, 2.5, 2.2], lv), r: L([6, 6.8, 7.5, 8.2, 9], lv), dmg: L([10, 13, 16, 19, 23], lv), slow: L([0.55, 0.5, 0.45, 0.4, 0.3], lv), erase: lv >= 3 }),
+      desc: ['Une onde ralentit les ennemis autour de toi.', '+ rayon, + dégâts', 'l\'onde efface les projectiles ennemis', '+ rayon, ralentit plus', 'onde géante'] },
+    faille: { el: ['espace'], name: 'Faille', max: 5, s: lv => ({ cd: L([2.2, 2, 1.8, 1.6, 1.4], lv), n: L([1, 1, 2, 2, 3], lv), dmg: L([22, 28, 32, 38, 46], lv), len: L([14, 16, 17, 19, 22], lv) }),
+      desc: ['Tranche l\'espace : une ligne qui coupe tout sur son passage.', '+ dégâts, + longueur', '2 failles', '+ dégâts', '3 failles'] },
+    neant: { el: ['vide'], name: 'Néant', max: 5, s: lv => ({ r: L([2.8, 3.1, 3.5, 3.8, 4.3], lv), dps: L([12, 15, 19, 23, 29], lv), steal: L([0.02, 0.025, 0.03, 0.035, 0.045], lv) }),
+      desc: ['Une aura de Vide ronge les ennemis proches et te soigne un peu.', '+ rayon, + dégâts', '+ dégâts, + vol de vie', '+ rayon', 'aura dévorante'] },
+    // fusions : deux pouvoirs niveau 3+ fusionnent en un seul, ce qui libère un emplacement
+    plasma: { el: ['feu', 'foudre'], fusion: true, name: 'Plasma', max: 3, s: lv => ({ cd: L([0.9, 0.8, 0.7], lv), n: L([7, 8, 10], lv), dmg: L([30, 38, 48], lv), r: 2.8, range: 12 }),
+      desc: ['Fusion Feu + Foudre : un éclair en chaîne qui fait exploser chaque cible.', '+ dégâts, + rebonds', 'chaîne de 10'] },
+    meteore: { el: ['feu', 'gravite'], fusion: true, name: 'Météore', max: 3, s: lv => ({ cd: L([1.1, 0.95, 0.8], lv), dmg: L([75, 95, 120], lv), r: L([4.5, 5, 5.6], lv) }),
+      desc: ['Fusion Feu + Gravité : des météores s\'écrasent sur les ennemis et brûlent le sol.', '+ dégâts', 'pluie de météores'] },
+    railgun: { el: ['foudre', 'tele'], fusion: true, name: 'Railgun', max: 3, s: lv => ({ cd: L([0.9, 0.8, 0.7], lv), n: L([3, 4, 5], lv), dmg: L([48, 60, 75], lv), len: 34 }),
+      desc: ['Fusion Foudre + Télékinésie : des rails perforants traversent tout.', '+1 rail', '5 rails'] },
+    singularite: { el: ['tele', 'gravite'], fusion: true, name: 'Singularité', max: 3, s: lv => ({ n: L([3, 4, 5], lv), r: L([2.6, 2.9, 3.2], lv), dps: L([32, 42, 55], lv), orbit: 5.5 }),
+      desc: ['Fusion Télékinésie + Gravité : des trous noirs miniatures tournent autour de toi.', '+1 singularité', '5 singularités'] },
+    paradoxe: { el: ['temps', 'espace'], fusion: true, name: 'Paradoxe', max: 3, s: lv => ({ n: L([2, 3, 4], lv), cd: L([0.38, 0.34, 0.3], lv), dmg: L([20, 25, 30], lv) }),
+      desc: ['Fusion Temps + Espace : tes doubles d\'autres secondes combattent à tes côtés.', '+1 double', '4 doubles'] },
+    flammenoire: { el: ['vide', 'feu'], fusion: true, name: 'Flamme noire', max: 3, s: lv => ({ r: L([5, 5.6, 6.3], lv), dps: L([45, 58, 74], lv), boom: L([30, 40, 52], lv) }),
+      desc: ['Fusion Vide + Feu : une aura de flammes noires ; les ennemis tués explosent.', '+ rayon, + dégâts', 'brasier du néant'] },
+    instant: { el: ['temps', 'foudre'], fusion: true, name: 'Instant', max: 3, s: lv => ({ cd: L([2.4, 2.1, 1.8], lv), n: L([12, 16, 22], lv), dmg: L([55, 70, 88], lv), freeze: 1.2 }),
+      desc: ['Fusion Temps + Foudre : le temps s\'arrête, la foudre frappe tous les ennemis visibles.', '+ cibles', 'foudre absolue'] },
+    horizon: { el: ['gravite', 'temps'], fusion: true, name: 'Horizon', max: 3, s: lv => ({ cd: L([3.2, 2.8, 2.4], lv), r: L([7, 8, 9], lv), dmg: L([95, 120, 150], lv) }),
+      desc: ['Fusion Gravité + Temps : une zone figée, puis écrasée d\'un coup.', '+ rayon, + dégâts', 'horizon absolu'] },
+    trounoir: { el: ['espace', 'vide'], fusion: true, name: 'Trou noir errant', max: 3, s: lv => ({ r: L([6, 7, 8], lv), dps: L([42, 55, 70], lv), spd: L([6, 7, 8], lv) }),
+      desc: ['Fusion Espace + Vide : un trou noir chasse les groupes d\'ennemis.', '+ rayon, + dégâts', 'dévoreur de rues'] },
+    eclipse: { el: ['tele', 'vide'], fusion: true, name: 'Éclipse', max: 3, s: lv => ({ n: L([6, 8, 10], lv), dmg: L([26, 33, 42], lv), r: L([5.5, 6, 6.5], lv), spin: 3.4 }),
+      desc: ['Fusion Télékinésie + Vide : une couronne de lames noires qui pulse.', '+2 lames', 'couronne de 10'] }
+  };
+  AW.FUSIONS = Object.keys(AW.POWERS).filter(k => AW.POWERS[k].fusion);
 
-    A('bolt', 'foudre', 'Éclair', 10, 0.5, 'instant', 'Un éclair frappe instantanément ta cible.', { dmg: 2, stun: 0.4 }),
-    A('thunderdash', 'foudre', 'Ruée foudroyante', 14, 2.5, 'dash', 'Une ruée à la vitesse de l\'éclair qui paralyse.', { dist: 18, dmg: 1.8, stun: 1 }),
-    A('chain', 'foudre', 'Foudre en chaîne', 22, 5, 'chain', 'L\'éclair rebondit sur 6 ennemis.', { dmg: 2.5, jumps: 6, stun: 0.8 }),
-    A('spear', 'foudre', 'Lance de foudre', 25, 6, 'projectile', 'Une lance qui transperce tout sur sa ligne.', { speed: 90, dmg: 5, pierce: true, size: 0.35, stun: 0.6 }),
-    A('thunderstorm', 'foudre', 'Orage', 40, 14, 'storm', 'La foudre s\'abat autour de toi pendant 5 s.', { radius: 14, dur: 5, dmg: 2.5 }),
-    A('lightform', 'foudre', 'Transformation Foudre', 40, 25, 'buff', 'Pendant 10 s : vitesse ×2, et tes coups électrocutent.', { buff: 'lightform', dur: 10 }),
+  AW.PASSIVES = {
+    coeur: { name: 'Cœur', desc: '+20 PV max (et soigne)', max: 5 },
+    elan: { name: 'Élan', desc: '+8 % vitesse', max: 5 },
+    cadence: { name: 'Cadence', desc: 'Pouvoirs 8 % plus rapides', max: 5 },
+    ampleur: { name: 'Ampleur', desc: '+12 % taille des zones', max: 5 },
+    force: { name: 'Force', desc: '+12 % dégâts', max: 5 },
+    aimant: { name: 'Aimant', desc: '+35 % rayon de ramassage', max: 5 },
+    regen: { name: 'Régénération', desc: '+0,6 PV par seconde', max: 5 },
+    chance: { name: 'Chance', desc: '+6 % de coups critiques', max: 5 }
+  };
 
-    A('lift', 'telekinesie', 'Soulever', 14, 3, 'lift', 'Soulève ta cible dans les airs, sans défense.', { dur: 2.5, dmg: 0.5 }),
-    A('throwobj', 'telekinesie', 'Projection d\'objet', 16, 2, 'throwobj', 'Arrache un objet du décor (ou un ennemi) et le lance.', { dmg: 4 }),
-    A('pull', 'telekinesie', 'Attraction', 10, 2.5, 'pull', 'Attire ta cible jusqu\'à toi.', { dmg: 0.5 }),
-    A('push', 'telekinesie', 'Onde de rejet', 16, 4, 'push', 'Repousse violemment tout ce qui est devant toi.', { radius: 12, dmg: 2.5 }),
-    A('suspend', 'telekinesie', 'Suspension', 30, 10, 'suspend', 'Tous les ennemis proches flottent, sans défense.', { radius: 14, dur: 3.5 }),
-    A('barrier', 'telekinesie', 'Barrière psychique', 25, 12, 'barrier', 'Un bouclier qui renvoie les tirs pendant 5 s.', { dur: 5 }),
-
-    A('crush', 'gravite', 'Écrasement', 16, 3, 'crush', 'Écrase ta cible au sol sous une gravité énorme.', { dmg: 4 }),
-    A('field', 'gravite', 'Champ de gravité', 25, 9, 'field', 'Une zone qui cloue les ennemis au sol.', { radius: 9, dur: 5, dmg: 0.6 }),
-    A('impact', 'gravite', 'Impact lourd', 20, 5, 'impact', 'Tu t\'écrases au sol avec une force colossale.', { radius: 10, dmg: 5 }),
-    A('hover', 'gravite', 'Apesanteur', 25, 12, 'buff', 'Pendant 8 s tu flottes et les ennemis proches perdent pied.', { buff: 'hover', dur: 8 }),
-    A('gpull', 'gravite', 'Puits gravitationnel', 22, 7, 'gpull', 'Aspire tous les ennemis vers un point.', { radius: 18, dmg: 1.5 }),
-    A('blackhole', 'gravite', 'Trou noir', 45, 16, 'blackhole', 'Un trou noir aspire tout, puis explose.', { radius: 16, dur: 3, dmg: 10 }),
-
-    A('slow', 'temps', 'Ralenti', 20, 10, 'timefx', 'Le monde ralentit pendant 5 s. Pas toi.', { mode: 'slow', dur: 5 }),
-    A('stop', 'temps', 'Arrêt du temps', 45, 22, 'timefx', 'Le temps s\'arrête 4 s. Les dégâts s\'accumulent.', { mode: 'stop', dur: 4 }),
-    A('accel', 'temps', 'Accélération', 20, 12, 'buff', 'Pendant 7 s tu bouges et frappes 2× plus vite.', { buff: 'accel', dur: 7 }),
-    A('tdodge', 'temps', 'Esquive temporelle', 15, 10, 'buff', 'Les 3 prochains coups reçus sont esquivés et contrés.', { buff: 'tdodge', dur: 8, charges: 3 }),
-    A('reverse', 'temps', 'Inversion', 30, 20, 'reverse', 'Tu reviens 3 s en arrière : vie et position.', {}),
-    A('texplode', 'temps', 'Explosion temporelle', 35, 12, 'texplode', 'Marque les ennemis : 2 s plus tard, tout explose.', { radius: 16, dmg: 6 }),
-
-    A('blink', 'espace', 'Téléportation', 8, 0.4, 'blink', 'Une téléportation éclair (vers ta cible ou devant toi).', { dist: 9 }),
-    A('longblink', 'espace', 'Saut spatial', 18, 3, 'longblink', 'Téléportation à longue distance, dans la direction visée.', { dist: 35 }),
-    A('dimslash', 'espace', 'Lame dimensionnelle', 25, 6, 'dimslash', 'Des lames surgissent de portails autour de ta cible.', { dmg: 1.4, hits: 8 }),
-    A('rift', 'espace', 'Faille spatiale', 28, 8, 'rift', 'Ta cible disparaît dans une faille et tombe du ciel.', { dmg: 6 }),
-    A('portal', 'espace', 'Portail', 10, 1, 'portal', '1re fois : pose un portail. 2e fois : tu y retournes.', {}),
-    A('distort', 'espace', 'Distorsion', 30, 15, 'distort', 'L\'espace se tord : les ennemis s\'attaquent entre eux 5 s.', { radius: 18, dur: 5 }),
-
-    A('voidblast', 'vide', 'Rayon du Vide', 25, 4, 'beam', 'Un rayon de néant qui traverse tout.', { dmg: 7, len: 60, w: 1.2 }),
-    A('prison', 'vide', 'Prison du Vide', 22, 8, 'prison', 'Enferme ta cible dans une sphère de néant qui la ronge.', { dur: 4, dmg: 1.5 }),
-    A('collapse', 'vide', 'Effondrement du réel', 40, 12, 'collapse', 'La réalité s\'effondre autour de toi.', { radius: 14, dmg: 9 }),
-    A('rupture', 'vide', 'Rupture dimensionnelle', 35, 10, 'rupture', 'Une déchirure traverse le monde devant toi.', { len: 40, dmg: 8 }),
-    A('annihil', 'vide', 'Annihilation absolue', 70, 40, 'annihil', 'Tout ce qui t\'entoure cesse d\'exister.', { radius: 40, dmg: 25 }),
-  ];
-  AW.AB = {}; AW.ABILITIES.forEach(a => { AW.AB[a.id] = a; });
-
-  // ---------- Combinaisons (deux éléments enchaînés en moins de 2,5 s) ----------
-  AW.COMBOS = [
-    { a: 'feu', b: 'gravite', id: 'meteorcollapse', name: 'Effondrement Météorique', desc: 'Un météore attiré par la gravité écrase tout.' },
-    { a: 'foudre', b: 'temps', id: 'temporalthunder', name: 'Tonnerre Temporel', desc: 'La foudre fige le temps sur chaque ennemi touché.' },
-    { a: 'telekinesie', b: 'feu', id: 'burningorb', name: 'Orbe Ardent', desc: 'Un orbe de débris en feu projeté sur la cible.' },
-    { a: 'espace', b: 'foudre', id: 'dimthunder', name: 'Foudre Dimensionnelle', desc: 'Cinq frappes éclair surgies de nulle part.' },
-    { a: 'gravite', b: 'vide', id: 'singularity', name: 'Singularité', desc: 'Un point de néant qui dévore l\'espace.' },
-    { a: 'temps', b: 'espace', id: 'temporalrift', name: 'Faille Temporelle', desc: 'Une faille qui fige et aspire les ennemis.' },
-    { a: 'feu', b: 'foudre', id: 'plasmastorm', name: 'Tempête de Plasma', desc: 'Une tempête de feu et d\'éclairs.' },
-    { a: 'telekinesie', b: 'gravite', id: 'orbital', name: 'Barrage Orbital', desc: 'Des rochers en orbite bombardent les ennemis.' },
-    { a: 'vide', b: 'feu', id: 'voidflame', name: 'Flamme du Néant', desc: 'Des flammes noires qui ne s\'éteignent jamais.' },
-    { a: 'espace', b: 'telekinesie', id: 'dimthrow', name: 'Lancer Dimensionnel', desc: 'Les ennemis traversent des portails et s\'écrasent.' },
-    { a: 'temps', b: 'vide', id: 'nullmoment', name: 'Instant Nul', desc: 'Le temps s\'efface : tous les ennemis subissent d\'un coup.' },
-  ];
-  AW.comboFor = (a, b) => AW.COMBOS.find(c => (c.a === a && c.b === b) || (c.a === b && c.b === a));
-
-  // ---------- Stades d'Éveil ----------
-  AW.STAGES = [
-    { name: 'Dormant', aura: 0xcfd8e8, eyes: 0x4a3a2a, mult: 1, unlock: [], move: [], ult: null, passive: 'Un humain ordinaire. Pour l\'instant.' },
-    { name: 'Premier Éveil', aura: 0xff6a24, eyes: 0xffa040, mult: 1.2, unlock: ['feu'], move: ['double', 'dodge'], ult: { id: 'sunrise', name: 'Soleil Naissant' }, passive: 'Double saut et esquive. +20% de dégâts.' },
-    { name: 'Éveil Élémentaire', aura: 0x4ac0ff, eyes: 0x8fe6ff, mult: 1.45, unlock: ['foudre', 'telekinesie'], move: ['airdash', 'superspeed'], ult: { id: 'judgment', name: 'Jugement Foudroyant' }, passive: 'Ruée aérienne et super-vitesse. +45% de dégâts.' },
-    { name: 'Éveil Avancé', aura: 0xb070ff, eyes: 0xe080ff, mult: 1.75, unlock: ['gravite', 'temps'], move: ['glide', 'walljump'], ult: { id: 'horizon', name: 'Horizon des Événements' }, passive: 'Lévitation et rebond mural. +75% de dégâts.' },
-    { name: 'Éveil Transcendant', aura: 0x40ffe0, eyes: 0xc0fff8, mult: 2.1, unlock: ['espace'], move: ['blinkdash'], ult: { id: 'thousandgates', name: 'Mille Portails' }, passive: 'Ton esquive devient une téléportation. +110% de dégâts.' },
-    { name: 'Éveil Absolu', aura: 0xffffff, eyes: 0xffffff, mult: 2.6, unlock: ['vide'], move: ['flight'], ult: { id: 'absolute', name: 'Annihilation Absolue' }, passive: 'Vol libre. +160% de dégâts. Tu plies la réalité.' },
-  ];
-  AW.hasMove = (m) => AW.STAGES.slice(0, (AW.save ? AW.save.stage : 0) + 1).some(s => s.move.includes(m));
-  AW.elementsUnlocked = () => AW.STAGES.slice(0, AW.save.stage + 1).flatMap(s => s.unlock);
-
-  // ---------- Arbres de compétences (par élément) ----------
-  AW.TREE_UPG = [
-    { id: 'dmg1', name: 'Puissance I', desc: '+25% de dégâts pour cet élément', cost: 2 },
-    { id: 'cd1', name: 'Fluidité', desc: '−20% de temps de recharge', cost: 2 },
-    { id: 'dmg2', name: 'Puissance II', desc: '+35% de dégâts supplémentaires', cost: 3, req: 'dmg1' },
-    { id: 'cost1', name: 'Économie', desc: '−25% d\'énergie consommée', cost: 2 },
-    { id: 'passive', name: 'Maîtrise', desc: '', cost: 4, req: 'dmg2' },
-  ];
-  AW.ABILITY_COST = [0, 1, 2, 2, 3, 4];
-
-  // ---------- Équipement ----------
-  const I = (id, slot, name, desc, mods, color) => ({ id, slot, name, desc, mods, color });
-  AW.ITEMS = [
-    I('veste', 'tenue', 'Veste de coursier', 'Ta vieille veste. Confortable.', {}, 0x1d5a6a),
-    I('manteau', 'tenue', 'Manteau de l\'Éveillé', '+15% de vie, +10% de défense.', { hp: 0.15, def: 0.1 }, 0x2a2a3a),
-    I('armurehelix', 'tenue', 'Armure Helix volée', '+30% de défense, −5% de vitesse.', { def: 0.3, spd: -0.05 }, 0x3a4048),
-    I('tenuetemple', 'tenue', 'Tenue du Temple', '+20% d\'énergie, +15% régénération d\'énergie.', { en: 0.2, regen: 0.15 }, 0xc8a060),
-    I('capevide', 'tenue', 'Cape du Néant', '+20% à tous les dégâts de pouvoir.', { power: 0.2 }, 0x140a20),
-    I('gantscoursier', 'gants', 'Gants de coursier', '+8% de chances de critique.', { crit: 0.08 }),
-    I('gantsardents', 'gants', 'Gants ardents', '+25% de dégâts de Feu.', { el_feu: 0.25 }),
-    I('gantsfoudre', 'gants', 'Gants d\'orage', '−20% de recharge de la Foudre.', { cd_foudre: 0.2 }),
-    I('gantelets', 'gants', 'Gantelets lourds', '+30% de dégâts au corps à corps.', { melee: 0.3 }),
-    I('gantsvide', 'gants', 'Gants de l\'Abîme', '+30% de dégâts du Vide et de la Gravité.', { el_vide: 0.3, el_gravite: 0.3 }),
-    I('amulette', 'accessoire', 'Amulette de Mara', '+20% de vie.', { hp: 0.2 }),
-    I('bague', 'accessoire', 'Bague de l\'instant', 'Esquive parfaite plus facile.', { perfect: 0.12 }),
-    I('cristal', 'accessoire', 'Cristal résonant', '+30% de régénération d\'énergie.', { regen: 0.3 }),
-    I('ampli', 'accessoire', 'Amplificateur Helix', '+25% de dégâts critiques, +5% de critique.', { critdmg: 0.25, crit: 0.05 }),
-    I('reliquenoyau', 'relique', 'Relique du Noyau', 'La jauge d\'Éveil se remplit 40% plus vite.', { awaken: 0.4 }),
-    I('oeiltemps', 'relique', 'Sablier brisé', '−20% de recharge de toutes les capacités.', { cd: 0.2 }),
-    I('coeurgolem', 'relique', 'Cœur de Golem', 'Super-armure : les petits coups ne t\'interrompent plus.', { armor: 1 }),
-    I('larmesylve', 'relique', 'Larme de Sylve', 'Ta vie remonte lentement.', { regenhp: 0.01 }),
-    I('oeilvide', 'relique', 'Œil du Néant', '+15% à tous les dégâts, les combinaisons font 2× plus mal.', { all: 0.15, combo: 1 }),
-  ];
-  AW.IT = {}; AW.ITEMS.forEach(i => { AW.IT[i.id] = i; });
-
-  // ---------- Ennemis ----------
-  const E = (id, name, o) => Object.assign({ id, name }, o);
+  // ennemis du Vide + drones Helix
   AW.ENEMIES = {
-    soldat: E('soldat', 'Soldat Helix', { hp: 60, atk: 8, spd: 6, posture: 40, kind: 'melee', look: 'helix', xp: 12 }),
-    eclaireur: E('eclaireur', 'Éclaireur Helix', { hp: 45, atk: 7, spd: 10, posture: 30, kind: 'fast', look: 'scout', xp: 14 }),
-    colosse: E('colosse', 'Colosse Helix', { hp: 220, atk: 18, spd: 4, posture: 120, kind: 'heavy', look: 'heavy', xp: 35, armor: true, scale: 1.45 }),
-    tireur: E('tireur', 'Tireur Helix', { hp: 50, atk: 9, spd: 5.5, posture: 30, kind: 'ranged', look: 'gunner', xp: 15 }),
-    drone: E('drone', 'Drone Helix', { hp: 35, atk: 6, spd: 9, posture: 20, kind: 'flyer', look: 'drone', xp: 10, fly: true }),
-    chasseur: E('chasseur', 'Chasseur d\'Éveillés', { hp: 160, atk: 14, spd: 9, posture: 90, kind: 'hunter', look: 'hunter', xp: 50, dampen: true }),
-    golemp: E('golemp', 'Gardien de pierre', { hp: 180, atk: 16, spd: 4.5, posture: 110, kind: 'heavy', look: 'stone', xp: 40, armor: true, scale: 1.6 }),
-    goule: E('goule', 'Bête d\'ombre', { hp: 70, atk: 11, spd: 11, posture: 40, kind: 'fast', look: 'ghoul', xp: 18 }),
-    spectre: E('spectre', 'Spectre', { hp: 80, atk: 10, spd: 7, posture: 50, kind: 'caster', look: 'wraith', xp: 22, fly: true }),
-    aberration: E('aberration', 'Aberration', { hp: 140, atk: 16, spd: 8, posture: 80, kind: 'caster', look: 'aberr', xp: 40, fly: true }),
-    ombre: E('ombre', 'Ombre du Néant', { hp: 160, atk: 18, spd: 11, posture: 80, kind: 'fast', look: 'voidling', xp: 45 }),
-    mannequin: E('mannequin', 'Mannequin d\'entraînement', { hp: 99999, atk: 0, spd: 0, posture: 9999, kind: 'dummy', look: 'dummy', xp: 0 }),
+    eclat: { name: 'Éclat', hp: 9, spd: 4.4, dmg: 7, r: 0.55, xp: 1, geo: 'octa', size: 0.75, col: 0x1b1428, glow: 0xa070ff },
+    rodeur: { name: 'Rôdeur', hp: 16, spd: 3.3, dmg: 10, r: 0.7, xp: 2, geo: 'tetra', size: 1.0, col: 0x24101a, glow: 0xff4f7a, dash: true },
+    masse: { name: 'Masse', hp: 70, spd: 2.0, dmg: 16, r: 1.3, xp: 5, geo: 'ico', size: 1.5, col: 0x14141e, glow: 0x7a8aff },
+    oeil: { name: 'Œil', hp: 22, spd: 2.7, dmg: 8, r: 0.8, xp: 3, geo: 'sphere', size: 0.9, col: 0x101018, glow: 0xfff0a0, ranged: true },
+    tisseur: { name: 'Tisseur', hp: 48, spd: 1.6, dmg: 12, r: 1.1, xp: 6, geo: 'dodeca', size: 1.25, col: 0x0e1a18, glow: 0x3dffb5, spawner: true },
+    drone: { name: 'Drone Helix', hp: 20, spd: 3.8, dmg: 8, r: 0.75, xp: 3, geo: 'box', size: 0.9, col: 0x2a0a0e, glow: 0xff3030, ranged: true },
+    camion: { name: 'Camion Helix', hp: 420, spd: 2.2, dmg: 20, r: 2.2, xp: 25, geo: 'truck', size: 1, col: 0x2a2e38, glow: 0xff3030, convoy: true }
   };
 
-  // ---------- Boss (moves = attaques utilisées selon la phase) ----------
-  const B = (id, name, title, o) => Object.assign({ id, name, title, boss: true }, o);
-  AW.BOSSES = {
-    golem: B('golem', 'Golem Helix MK-I', 'Prototype de capture', { hp: 1400, atk: 20, spd: 5, scale: 3, look: 'mech', posture: 300, xp: 300, drop: 'coeurgolem',
-      phases: [{ at: 1, moves: ['slam', 'missiles', 'charge'] }, { at: 0.5, moves: ['slam', 'missiles', 'charge', 'shockring'], speed: 1.3, line: 'MODE COMBAT INTENSIF ACTIVÉ.' }] }),
-    collecteur: B('collecteur', 'Le Collecteur', 'Chasseur d\'Éveillés', { hp: 2200, atk: 24, spd: 11, scale: 1.2, look: 'collector', posture: 260, xp: 500, drop: 'ampli',
-      phases: [{ at: 1, moves: ['combo', 'dashstrike', 'volley'] }, { at: 0.6, moves: ['combo', 'dashstrike', 'volley', 'steal'], line: 'Ton pouvoir... il m\'appartient maintenant.' }, { at: 0.25, moves: ['combo', 'dashstrike', 'steal', 'shockring'], speed: 1.3, line: 'Je vais tout te prendre !' }] }),
-    gardien: B('gardien', 'Gardien Ancien', 'Le sceau du Temple', { hp: 3600, atk: 30, spd: 4, scale: 4.2, look: 'colossus', posture: 500, xp: 800, drop: 'tenuetemple', weakAfterStagger: true,
-      phases: [{ at: 1, moves: ['slam', 'sweep', 'shockring'] }, { at: 0.5, moves: ['slam', 'sweep', 'shockring', 'rockrain'], speed: 1.2, line: 'L\'ÉPREUVE... N\'EST PAS... TERMINÉE.' }] }),
-    sylve: B('sylve', 'Sylve', 'Reine de la Forêt Sombre', { hp: 4200, atk: 32, spd: 10, scale: 1.6, look: 'sylve', posture: 380, xp: 1000, drop: 'larmesylve',
-      phases: [{ at: 1, moves: ['combo', 'roots', 'volley'] }, { at: 0.66, moves: ['roots', 'volley', 'summon', 'teleport'], fog: true, line: 'La forêt te voit. Toi, tu ne me vois plus.' }, { at: 0.33, moves: ['combo', 'roots', 'teleport', 'summon', 'beam'], speed: 1.3, line: 'Racines, dévorez-le !' }] }),
-    kade: B('kade', 'Kade', 'L\'Éveillé rival', { hp: 5200, atk: 36, spd: 14, scale: 1, look: 'kade', posture: 420, xp: 1300, drop: 'gantsfoudre', mirror: true,
-      phases: [{ at: 1, moves: ['combo', 'dashstrike', 'volley', 'blink'] }, { at: 0.6, moves: ['combo', 'dashstrike', 'beam', 'blink', 'chainbolt'], line: 'Tu crois être le seul à avoir progressé ?' }, { at: 0.3, moves: ['combo', 'blink', 'beam', 'chainbolt', 'shockring'], speed: 1.35, line: 'MONTRE-MOI TOUT !' }] }),
-    varek: B('varek', 'Dr Isolde Varek', 'Prototype Oméga', { hp: 7000, atk: 40, spd: 7, scale: 2.6, look: 'omega', posture: 520, xp: 1700, drop: 'armurehelix', absorb: true,
-      phases: [{ at: 1, moves: ['missiles', 'beam', 'slam'] }, { at: 0.6, moves: ['missiles', 'beam', 'charge', 'shield'], line: 'Votre pouvoir nourrit mon armure, Elio.' }, { at: 0.3, moves: ['missiles', 'beam', 'shockring', 'summon'], speed: 1.3, line: 'Si je ne peux pas vous contrôler... je vous détruirai.' }] }),
-    heraut: B('heraut', 'Le Héraut', 'Voix de la Faille', { hp: 9000, atk: 44, spd: 9, scale: 2.2, look: 'herald', posture: 600, xp: 2200, drop: 'oeiltemps',
-      phases: [{ at: 1, moves: ['volley', 'beam', 'teleport'] }, { at: 0.66, moves: ['volley', 'beam', 'teleport', 'gravflip'], line: 'Le haut. Le bas. Simples illusions.' }, { at: 0.33, moves: ['beam', 'gravflip', 'rockrain', 'summon'], speed: 1.3, line: 'Nul arrive. Agenouille-toi.' }] }),
-    nul: B('nul', 'Nul', 'Le Vide originel', { hp: 15000, atk: 52, spd: 10, scale: 3.2, look: 'nul', posture: 900, xp: 5000, drop: 'oeilvide', final: true,
-      phases: [{ at: 1, moves: ['volley', 'beam', 'slam'] }, { at: 0.8, moves: ['volley', 'beam', 'teleport', 'summon'], line: 'Tu portes un morceau de moi, petit humain.' },
-        { at: 0.6, moves: ['beam', 'gravflip', 'shockring', 'steal'], shield: true, line: 'Rends-le-moi.' }, { at: 0.4, moves: ['rockrain', 'beam', 'teleport', 'missiles'], speed: 1.25, line: 'Je suis ce qui existait avant la lumière.' },
-        { at: 0.2, moves: ['beam', 'shockring', 'gravflip', 'rockrain', 'summon'], speed: 1.45, line: 'TOUT RETOURNE AU VIDE !' }] }),
-    alpha: B('alpha', 'Chasseur Alpha', 'Boss caché du District', { hp: 3000, atk: 30, spd: 13, scale: 1.3, look: 'hunter', posture: 300, xp: 900, drop: 'gantelets', optional: true,
-      phases: [{ at: 1, moves: ['combo', 'dashstrike', 'volley', 'blink'] }, { at: 0.4, moves: ['combo', 'dashstrike', 'shockring', 'steal'], speed: 1.3, line: 'Personne ne m\'échappe.' }] }),
-    wyrm: B('wyrm', 'Wyrm des Cimes', 'Boss caché des Montagnes', { hp: 6000, atk: 40, spd: 9, scale: 3.5, look: 'stone', posture: 500, xp: 1600, drop: 'gantsvide', optional: true,
-      phases: [{ at: 1, moves: ['slam', 'rockrain', 'charge'] }, { at: 0.5, moves: ['slam', 'rockrain', 'shockring', 'charge'], speed: 1.3, line: 'GRRRRAAAAH !' }] }),
+  // Lieux de Néo-Valcor (coordonnées fixes, la ville est la même à chaque boucle)
+  AW.PLACES = {
+    horloge: { name: 'Place de l\'Horloge', x: 0, z: 0, r: 22 },
+    marche: { name: 'Marché couvert', x: -92, z: -15, r: 17 },
+    tour: { name: 'Tour Helix', x: 25, z: -106, r: 16 },
+    gare: { name: 'Gare Centrale', x: 76, z: 96, r: 19 },
+    archives: { name: 'Archives', x: 104, z: -36, r: 16 },
+    toits: { name: 'Les Toits', x: -56, z: -64, r: 16 },
+    quais: { name: 'Boulevard des Quais', x: 0, z: 30, r: 0 }
   };
+  AW.RIVER = { z0: 46, z1: 56, bridges: [-70, 0, 76], bw: 6 };
 
-  // ---------- Régions ----------
-  AW.REGIONS = {
-    ville: { name: 'Néo-Valcor', sub: 'La ville moderne', sky: [0x2a3a6a, 0xff9a6a, 0x3a2a3a], fog: 0x6a5070, fogN: 50, fogF: 240, ground: 0x3a3a42, accent: 0x40c8ff, light: 0xffd8c0, level: 1,
-      gen: 'city', size: 140, enemies: ['soldat', 'eclaireur', 'tireur', 'drone'], weather: null, music: 'city' },
-    industriel: { name: 'District Mort', sub: 'Zone industrielle abandonnée', sky: [0x3a3020, 0xb07040, 0x2a2018], fog: 0x6a5038, fogN: 40, fogF: 200, ground: 0x4a4038, accent: 0xff8a30, light: 0xffc890, level: 6,
-      gen: 'industrial', size: 140, enemies: ['soldat', 'colosse', 'tireur', 'chasseur', 'drone'], weather: 'rain', music: 'industrial' },
-    temple: { name: 'Temple Oublié', sub: 'Ruines millénaires', sky: [0x4a7ad0, 0xffd6b0, 0xfff4e8], fog: 0xe8d8c0, fogN: 60, fogF: 280, ground: 0x9a8a70, accent: 0xffd040, light: 0xfff0d8, level: 11,
-      gen: 'temple', size: 130, enemies: ['golemp', 'spectre', 'goule'], weather: null, music: 'temple' },
-    foret: { name: 'Forêt Sombre', sub: 'Là où la lumière n\'entre plus', sky: [0x0a1a14, 0x2a4a30, 0x0a140a], fog: 0x1a2a20, fogN: 20, fogF: 120, ground: 0x1a2a16, accent: 0x60ff90, light: 0xa0d0a0, level: 15,
-      gen: 'forest', size: 130, enemies: ['goule', 'spectre', 'goule'], weather: 'fog', music: 'forest' },
-    montagnes: { name: 'Les Hauteurs', sub: 'Pics enneigés', sky: [0x5a8ad0, 0xe8f0ff, 0xffffff], fog: 0xdde8f4, fogN: 70, fogF: 320, ground: 0x8a8a90, accent: 0xa0e0ff, light: 0xffffff, level: 19,
-      gen: 'mountains', size: 150, enemies: ['chasseur', 'golemp', 'spectre', 'eclaireur'], weather: 'snow', music: 'mountains' },
-    labo: { name: 'Laboratoire Helix', sub: 'Complexe souterrain', sky: [0x05080c, 0x0a2030, 0x020406], fog: 0x0a1820, fogN: 30, fogF: 160, ground: 0x20262c, accent: 0x40ffd0, light: 0xc0f0ff, level: 23,
-      gen: 'lab', size: 110, enemies: ['soldat', 'colosse', 'tireur', 'chasseur', 'drone'], weather: null, music: 'lab', indoor: true },
-    faille: { name: 'La Faille', sub: 'Entre les dimensions', sky: [0x10002a, 0x8a2aff, 0x200040], fog: 0x2a1050, fogN: 50, fogF: 260, ground: 0x2a1a40, accent: 0xff40ff, light: 0xe0c0ff, level: 27,
-      gen: 'rift', size: 130, enemies: ['aberration', 'spectre', 'ombre'], weather: 'storm', music: 'rift' },
-    vide: { name: 'Le Vide', sub: 'Avant toute chose', sky: [0x000000, 0x1a1a2a, 0x000000], fog: 0x05050a, fogN: 60, fogF: 300, ground: 0x0a0a10, accent: 0xffffff, light: 0xffffff, level: 31,
-      gen: 'void', size: 120, enemies: ['ombre', 'aberration'], weather: null, music: 'void' },
-    arene: { name: 'Arène d\'entraînement', sub: 'Teste tes pouvoirs', sky: [0x1a2a4a, 0x4a6aa0, 0x10182a], fog: 0x2a3a5a, fogN: 80, fogF: 300, ground: 0x2a3040, accent: 0x40c8ff, light: 0xffffff, level: 1,
-      gen: 'arena', size: 80, enemies: [], weather: null, music: 'city' },
-  };
-  AW.REGION_ORDER = ['ville', 'industriel', 'temple', 'foret', 'montagnes', 'labo', 'faille', 'vide'];
-
-  // ---------- Personnages ----------
-  AW.SPEAKERS = {
-    elio: { name: 'Elio', color: '#ff8a4a' }, mara: { name: 'Mara', color: '#5ad0ff' }, ossian: { name: 'Ossian', color: '#ffd060' },
-    kade: { name: 'Kade', color: '#a0b8ff' }, varek: { name: 'Dr Varek', color: '#ff5a6a' }, collecteur: { name: 'Le Collecteur', color: '#c0c0c0' },
-    sylve: { name: 'Sylve', color: '#70ff9a' }, heraut: { name: 'Le Héraut', color: '#e080ff' }, nul: { name: 'Nul', color: '#ffffff' }, radio: { name: 'Radio Helix', color: '#ff9a4a' },
-  };
-
-  // ---------- Histoire : chapitres et missions ----------
-  // types : goto (atteindre un point), fight (vagues), boss, collect (ramasser n objets), trial (parcours d'anneaux)
-  const M = (o) => o;
-  AW.CHAPTERS = [
-    { title: 'L\'Étincelle', region: 'ville', missions: [
-      M({ id: 'c1m1', title: 'Livraison de nuit', type: 'goto', at: [30, 0, -40], obj: 'Livre le colis sur le toit indiqué', pre: [['elio', 'Dernière livraison de la soirée. Après ça, je dors pendant trois jours.'], ['mara', 'Elio ? C\'est Mara. Le client du toit attend. Et regarde le ciel... il y a un truc bizarre.']], post: [['elio', '...Le ciel se déchire ?!']] }),
-      M({ id: 'c1m2', title: 'La Faille', type: 'fight', at: [30, 0, -40], waves: [['soldat', 'soldat'], ['soldat', 'eclaireur', 'soldat']], obj: 'Survis aux soldats d\'Helix', awaken: 1, awakenWave: 1,
-        pre: [['radio', 'Cible localisée. Sujet exposé à la Faille. Capturez-le vivant.'], ['elio', 'Hein ? Moi ?!']], post: [['elio', 'Mes mains... elles brûlent. Mais ça ne fait pas mal.'], ['mara', 'Elio... tu viens de mettre le feu à un soldat. Avec tes mains. Rejoins-moi, vite.']] }),
-      M({ id: 'c1m3', title: 'Apprendre à brûler', type: 'fight', at: [-50, 0, 20], waves: [['soldat', 'tireur', 'soldat'], ['drone', 'drone', 'eclaireur', 'soldat']], obj: 'Rejoins Mara et repousse Helix',
-        pre: [['mara', 'Ils arrivent par la place. Utilise ce... truc. Le feu. Bouton POUVOIR.']], post: [['mara', 'J\'ai piraté leur réseau. Ils ont envoyé une machine pour toi. Un Golem.']] }),
-      M({ id: 'c1m4', title: 'Golem Helix MK-I', type: 'boss', boss: 'golem', at: [0, 0, 60], obj: 'Détruis le Golem', pre: [['radio', 'Golem MK-I déployé. Neutralisation du sujet autorisée.'], ['elio', 'Je livrais des pizzas hier...']],
-        post: [['mara', 'Tu l\'as... détruit. Elio, il faut quitter la ville. Le District Mort. J\'ai une planque là-bas.']] }),
-    ] },
-    { title: 'Le District Mort', region: 'industriel', missions: [
-      M({ id: 'c2m1', title: 'La planque', type: 'goto', at: [-40, 0, -30], obj: 'Trouve la planque de Mara', pre: [['mara', 'Ma planque est dans le vieil entrepôt. Attention, Helix patrouille.']], post: [['mara', 'Ces brouilleurs autour du district... Ils traquent l\'énergie des Éveillés. Il faut les détruire.']] }),
-      M({ id: 'c2m2', title: 'Brouilleurs', type: 'collect', item: 'brouilleur', count: 3, obj: 'Détruis les 3 brouilleurs Helix', guard: ['soldat', 'colosse', 'tireur'],
-        post: [['radio', 'Brouilleurs hors ligne. Le Collecteur est en route.'], ['mara', 'Le Collecteur ? Elio, ce type vole les pouvoirs des Éveillés.']] }),
-      M({ id: 'c2m3', title: 'Le Collecteur', type: 'boss', boss: 'collecteur', at: [40, 0, 40], obj: 'Survis au Collecteur', awakenEvent: { stage: 2, at: 0.4, lines: [['collecteur', 'Ton feu est à moi.'], ['elio', '...Non. Il y a autre chose. Plus profond.'], ['elio', 'Je sens... l\'orage. Et je sens chaque objet autour de moi.']] },
-        pre: [['collecteur', 'Un nouveau. Ton pouvoir ira rejoindre ma collection.']], post: [['collecteur', 'Impossible... deux éléments...'], ['mara', 'Quelqu\'un t\'attend au Temple Oublié. Un vieil homme, Ossian. Il dit qu\'il t\'attend depuis 300 ans.']] }),
-    ] },
-    { title: 'Le Temple Oublié', region: 'temple', missions: [
-      M({ id: 'c3m1', title: 'L\'ascension', type: 'trial', rings: 8, obj: 'Traverse les anneaux jusqu\'au sanctuaire (double saut, ruée aérienne)', pre: [['ossian', 'Le Noyau s\'est réveillé en toi. Montre-moi comment tu te déplaces, jeune Éveillé.']], post: [['ossian', 'Pas mal. Maintenant, les gardiens.']] }),
-      M({ id: 'c3m2', title: 'Les gardiens de pierre', type: 'fight', at: [0, 0, 0], waves: [['golemp', 'spectre'], ['golemp', 'golemp', 'spectre', 'goule']], obj: 'Vaincs les gardiens', post: [['ossian', 'Le dernier gardien protège le sceau. Brise-le.']] }),
-      M({ id: 'c3m3', title: 'Le Gardien Ancien', type: 'boss', boss: 'gardien', at: [0, 0, -50], obj: 'Brise le Gardien Ancien (casse sa posture pour atteindre son cœur)', awaken: 3,
-        pre: [['ossian', 'Son cœur n\'est vulnérable que quand sa posture se brise. Parades, attaques lourdes.']], post: [['ossian', 'Le sceau est brisé. Gravité. Temps. Ils sont à toi maintenant.'], ['ossian', 'Le Noyau est un fragment de Nul, le Vide originel. Celui qui le porte devient sa porte... ou son geôlier.'], ['elio', 'Pas de pression, donc.']] }),
-    ] },
-    { title: 'La Forêt Sombre', region: 'foret', missions: [
-      M({ id: 'c4m1', title: 'Traces', type: 'collect', item: 'trace', count: 4, obj: 'Suis les traces d\'énergie de Kade', guard: ['goule', 'spectre'], pre: [['mara', 'Un autre Éveillé est passé par la forêt. Kade. Il travaille peut-être pour Helix.']] }),
-      M({ id: 'c4m2', title: 'Les bêtes d\'ombre', type: 'fight', at: [20, 0, -30], waves: [['goule', 'goule', 'goule'], ['spectre', 'goule', 'spectre', 'goule']], obj: 'Survis à la meute' }),
-      M({ id: 'c4m3', title: 'Sylve', type: 'boss', boss: 'sylve', at: [0, 0, 40], obj: 'Vaincs la Reine de la Forêt', pre: [['sylve', 'Encore un porteur. La Faille vous attire tous... et je vous dévore tous.']], post: [['sylve', 'Le Néant... t\'attend... aux Hauteurs...'], ['mara', 'Kade est aux Hauteurs. Il t\'attend.']] }),
-    ] },
-    { title: 'Les Hauteurs', region: 'montagnes', missions: [
-      M({ id: 'c5m1', title: 'L\'ascension glacée', type: 'trial', rings: 10, obj: 'Grimpe jusqu\'au sommet (lévitation, rebond mural)' }),
-      M({ id: 'c5m2', title: 'Kade', type: 'boss', boss: 'kade', at: [0, 0, 0], obj: 'Affronte Kade', awakenEvent: { stage: 4, at: 0.35, lines: [['kade', 'Helix m\'a promis de me libérer du Noyau si je t\'amenais.'], ['elio', 'Alors on est pareils. Sauf que moi...'], ['elio', '...je ne fuis plus.']] },
-        pre: [['kade', 'Elio Varn. On porte le même fardeau. Mais un seul de nous deux sortira d\'ici.']], post: [['kade', 'L\'espace lui-même t\'obéit... J\'avais tort.'], ['kade', 'Varek est au Laboratoire. Elle veut ouvrir la Faille en grand. Va.']] }),
-    ] },
-    { title: 'Le Laboratoire', region: 'labo', missions: [
-      M({ id: 'c6m1', title: 'Infiltration', type: 'fight', at: [0, 0, -30], waves: [['soldat', 'tireur', 'colosse'], ['chasseur', 'drone', 'drone', 'soldat']], obj: 'Force l\'entrée du laboratoire' }),
-      M({ id: 'c6m2', title: 'Les prisonniers', type: 'collect', item: 'cellule', count: 4, obj: 'Libère les 4 Éveillés prisonniers', guard: ['soldat', 'chasseur'], post: [['mara', 'Ils sont libres. Varek est au cœur du labo.']] }),
-      M({ id: 'c6m3', title: 'Prototype Oméga', type: 'boss', boss: 'varek', at: [0, 0, 30], obj: 'Arrête le Dr Varek', pre: [['varek', 'Elio. Vous êtes la clé qui ouvre la porte de Nul. Je vous remercie d\'être venu jusqu\'à moi.']], post: [['varek', 'Trop tard... la Faille... est ouverte...'], ['elio', 'Alors j\'y vais.']] }),
-    ] },
-    { title: 'La Faille', region: 'faille', missions: [
-      M({ id: 'c7m1', title: 'Les aberrations', type: 'fight', at: [0, 0, 0], waves: [['aberration', 'spectre', 'aberration'], ['ombre', 'aberration', 'ombre', 'spectre']], obj: 'Traverse la Faille' }),
-      M({ id: 'c7m2', title: 'Le Héraut', type: 'boss', boss: 'heraut', at: [0, 0, 40], obj: 'Vaincs le Héraut', awaken: 5,
-        pre: [['heraut', 'Porteur du fragment. Nul réclame ce qui lui appartient.']], post: [['elio', 'Ce silence... je le connais. Il était en moi depuis le début.'], ['ossian', 'L\'Éveil Absolu. Tu ne portes plus le Noyau, Elio. Tu ES le Noyau.']] }),
-    ] },
-    { title: 'Le Vide', region: 'vide', missions: [
-      M({ id: 'c8m1', title: 'Nul', type: 'boss', boss: 'nul', at: [0, 0, 0], obj: 'Affronte Nul', final: true,
-        pre: [['nul', 'Rends-moi ce que tu portes, et le monde retrouvera le silence.'], ['elio', 'Le monde n\'a pas besoin de silence. Il a besoin de bruit, de lumière, de gens.'], ['elio', 'Et il m\'a moi.']],
-        post: [['nul', 'Un humain... ordinaire...'], ['elio', 'Je l\'étais. Plus maintenant.'], ['mara', 'Elio ! La Faille se referme ! Tu reviens ?'], ['elio', 'J\'ai encore une livraison à finir.']] }),
-    ] },
+  // la chronologie : chaque boucle, les mêmes choses arrivent aux mêmes heures (temps restant, en secondes)
+  AW.EVENTS = [
+    { id: 'convoi', name: 'Le convoi Helix', place: 'quais', from: 585, to: 470, kind: 'convoy', radio: [592, 'Radio Valcor', 'Un convoi Helix fonce sur le boulevard des Quais. Personne ne sait ce qu\'il transporte.'] },
+    { id: 'mara', name: 'Sauver Mara', place: 'marche', from: 545, to: 420, kind: 'defend', dur: 25, radio: [548, 'Mara', 'Elio ! Je suis coincée au Marché couvert, ils sont partout !'] },
+    { id: 'varek', name: 'La Tour Helix', place: 'tour', from: 480, to: 330, kind: 'hack', dur: 9, need: 'mara', lock: 'La porte de la Tour est verrouillée. Il faut un code… quelqu\'un doit le connaître.', radio: [482, 'Radio Valcor', 'Alerte à la Tour Helix : les sas sont bloqués.'] },
+    { id: 'collecteur', name: 'Le Collecteur', place: 'gare', from: 450, to: 320, kind: 'boss', boss: 'collecteur', ancre: 'Ombre', radio: [452, 'Mara', 'Quelque chose d\'énorme s\'est installé dans la Gare. Il… ramasse les gens.'] },
+    { id: 'archives', name: 'Les Archives', place: 'archives', from: 400, to: 270, kind: 'defend', dur: 22, need: 'varek', ancre: 'Savoir', lock: 'Les Archives sont scellées. Tu ne sais pas encore ce que tu cherches ici.', radio: [402, 'Ossian', 'Les Archives viennent de s\'allumer. Ça ne devrait pas arriver.'] },
+    { id: 'kade', name: 'Kade', place: 'toits', from: 335, to: 190, kind: 'boss', boss: 'kade', ancre: 'Volonté', radio: [338, 'Kade', 'Le coursier. Je t\'attends sur les Toits. Viens voir ce qu\'est un vrai Éveillé.'] },
+    { id: 'heraut', name: 'Le Héraut', place: 'horloge', from: 100, to: 0, kind: 'boss', boss: 'heraut', radio: [104, 'Radio Valcor', 'Le ciel se fend au-dessus de l\'Horloge. Qu\'est-ce que c\'est que ça…'] }
   ];
-  AW.allMissions = () => AW.CHAPTERS.flatMap((c, ci) => c.missions.map((m, mi) => Object.assign({ ci, mi }, m)));
+  AW.ANCRES = ['collecteur', 'archives', 'kade'];
 
-  // ---------- Missions secondaires (par région) ----------
-  AW.SIDE = {
-    ville: [{ id: 'sv1', title: 'Course sur les toits', type: 'trial', rings: 8, reward: { sp: 1, item: 'gantscoursier' } }, { id: 'sv2', title: 'Nettoyage de quartier', type: 'fight', at: [-60, 0, -60], waves: [['soldat', 'tireur', 'eclaireur', 'soldat']], reward: { sp: 1, item: 'amulette' } }],
-    industriel: [{ id: 'si1', title: 'Le Chasseur Alpha', type: 'boss', boss: 'alpha', at: [-60, 0, 60], reward: { sp: 2 } }, { id: 'si2', title: 'Ferraille volante', type: 'fight', at: [60, 0, -60], waves: [['drone', 'drone', 'drone', 'drone'], ['colosse', 'drone', 'drone']], reward: { sp: 1, item: 'gantsardents' } }],
-    temple: [{ id: 'st1', title: 'Le chemin des anciens', type: 'trial', rings: 10, reward: { sp: 2, item: 'cristal' } }],
-    foret: [{ id: 'sf1', title: 'Chasse nocturne', type: 'fight', at: [-50, 0, -50], waves: [['goule', 'goule', 'goule', 'goule'], ['spectre', 'spectre', 'goule', 'goule']], reward: { sp: 2, item: 'bague' } }],
-    montagnes: [{ id: 'sm1', title: 'Le Wyrm des Cimes', type: 'boss', boss: 'wyrm', at: [60, 0, -60], reward: { sp: 3 } }],
-    labo: [{ id: 'sl1', title: 'Données secrètes', type: 'collect', item: 'donnees', count: 3, guard: ['soldat', 'tireur'], reward: { sp: 2, item: 'manteau' } }],
-    faille: [{ id: 'sr1', title: 'Échos de la Faille', type: 'fight', at: [-40, 0, 40], waves: [['ombre', 'ombre'], ['aberration', 'aberration', 'ombre']], reward: { sp: 3, item: 'reliquenoyau' } }],
-    vide: [{ id: 'sz1', title: 'Le dernier anneau', type: 'trial', rings: 12, reward: { sp: 3, item: 'capevide' } }],
+  AW.BOSSES = {
+    collecteur: { name: 'Le Collecteur', hp: 2200, r: 2.6, col: 0x2a2230, glow: 0xd0a0ff },
+    kade: { name: 'Kade, l\'Éveillé rival', hp: 2700, r: 1.0, col: 0x1a2030, glow: 0x4ad6ff },
+    heraut: { name: 'Le Héraut du Vide', hp: 8000, r: 3.2, col: 0xe8e8f0, glow: 0xffffff },
+    nul: { name: 'NUL — le Vide originel', hp: 13000, r: 4.5, col: 0x000000, glow: 0xff4fd8 }
   };
 
-  AW.ACHIEVEMENTS = [
-    ['firstcombo', 'Alchimiste', 'Déclencher une combinaison de pouvoirs'], ['allcombos', 'Maître des forces', 'Découvrir les 11 combinaisons'],
-    ['perfect10', 'Insaisissable', 'Réussir 10 esquives parfaites'], ['juggle', 'Jongleur', 'Garder un ennemi en l\'air pendant 8 coups'],
-    ['finisher', 'Exécution', 'Réussir une exécution'], ['stage5', 'Absolu', 'Atteindre l\'Éveil Absolu'], ['story', 'Le Noyau', 'Terminer l\'histoire'],
-    ['fragments', 'Collectionneur', 'Trouver 20 fragments du Noyau'], ['bossrush', 'Marathon', 'Terminer le Boss Rush'], ['survival15', 'Survivant', 'Atteindre la vague 15 en Survie'],
+  // souvenirs : ce qui reste quand la boucle recommence
+  AW.MEMORIES = {
+    boucle: { title: 'La première boucle', text: 'Le Vide a tout effacé… puis je me suis réveillé sur la place de l\'Horloge, dix minutes plus tôt. Le Noyau m\'a ramené. Et quelque chose s\'est éveillé : je sens le Temps. Je peux même le rembobiner quand je tombe.', unlock: 'temps' },
+    convoi: { title: 'Le convoi', text: 'Les camions d\'Helix transportaient des cages pleines de Vide. Helix ne combat pas la brèche. Helix la nourrit.' },
+    mara: { title: 'Mara', text: 'Mara m\'a donné le code de la Tour Helix : 0417. « C\'est Varek qui l\'a choisi. Elle sait ce qui se passe, Elio. Elle a toujours su. »' },
+    varek: { title: 'Le Dr Varek', text: 'Varek : « Trois Ancres retiennent cette minute dans le temps : l\'Ombre, dans la Gare ; le Savoir, scellé aux Archives ; la Volonté, que porte Kade. Réunis-les dans la même boucle et le Héraut deviendra mortel. » Elle m\'a aussi appris à plier l\'Espace.', unlock: 'espace' },
+    collecteur: { title: 'L\'Ancre de l\'Ombre', text: 'Le Collecteur gardait la première Ancre. En la touchant, j\'ai senti la Gravité se courber autour de moi.', unlock: 'gravite' },
+    archives: { title: 'L\'Ancre du Savoir', text: 'Dans les Archives, Ossian avait tout noté : chaque boucle, la même minute, depuis des années. Je ne suis pas le premier porteur du Noyau.' },
+    kade: { title: 'L\'Ancre de la Volonté', text: 'Kade a lâché l\'Ancre en tombant. « Je voulais juste que ça s\'arrête », a-t-il dit. Son Vide est passé en moi.', unlock: 'vide' },
+    heraut: { title: 'Le Héraut', text: 'Avec les trois Ancres, le Héraut s\'est brisé. Derrière lui, il n\'y avait plus de ville. Seulement Nul.' },
+    nul: { title: 'Minuit et une', text: 'J\'ai refermé Nul dans le Noyau. L\'Horloge a sonné minuit… puis minuit et une. Le temps repart. Néo-Valcor ne saura jamais combien de fois elle a disparu.' }
+  };
+
+  AW.DIALOGS = {
+    prologue: [['', 'Néo-Valcor. 23 h 50.'], ['', 'Elio Varn, coursier, a livré ce soir un colis qu\'il n\'aurait jamais dû ouvrir : le Noyau.'], ['', 'À minuit, le Vide effacera la ville entière.'], ['', 'Mais le Noyau refuse la fin. Il rembobine. Encore. Et encore.'], ['Elio', 'Dix minutes. Je n\'ai que dix minutes.']],
+    convoi: [['Elio', 'Des cages… pleines de Vide. Helix nourrit la brèche !']],
+    mara: [['Mara', 'Tu es venu… Écoute, je n\'aurai peut-être pas le temps de le répéter.'], ['Mara', 'La Tour Helix. Le code est 0417. Va voir Varek, elle sait tout.'], ['Elio', 'Je m\'en souviendrai. Même si tu l\'oublies.']],
+    varekLock: [['Elio', 'Verrouillé. Il me faut un code.']],
+    varek: [['Dr Varek', 'Le porteur. Enfin. Combien de boucles, cette fois ?'], ['Dr Varek', 'Trois Ancres retiennent cette minute : l\'Ombre dans la Gare, le Savoir aux Archives, la Volonté que porte Kade.'], ['Dr Varek', 'Réunis-les dans la MÊME boucle, et le Héraut deviendra mortel. Va. Je ne me souviendrai pas de toi.']],
+    collecteur: [['Le Collecteur', 'Encore toi… Tu reviens toujours. Je garde tout ce qui revient.']],
+    collecteurWin: [['Elio', 'Une Ancre… l\'Ombre. Elle est froide.']],
+    archives: [['Ossian', 'Tiens-les à distance ! Le sceau s\'ouvre !']],
+    archivesWin: [['Ossian', 'Le Savoir est à toi. Et ces carnets… tu n\'es pas le premier, Elio.']],
+    kade: [['Kade', 'Tu es en retard, coursier. Le Vide m\'a choisi bien avant toi.']],
+    kadeWin: [['Kade', 'Prends-la… l\'Ancre. Fais-le, ce que je n\'ai pas su faire.']],
+    heraut: [['Le Héraut', 'MINUIT EST DÉJÀ ÉCRIT. TU N\'ES QU\'UNE RATURE.']],
+    herautShield: [['Elio', 'Mes coups ne le touchent pas… Il me faut les trois Ancres dans la même boucle !']],
+    herautWin: [['Elio', 'Le ciel se déchire… il y a quelque chose derrière.'], ['NUL', '…']],
+    nulWin: [['Elio', 'Minuit… et une.'], ['Mara', 'Elio ? Pourquoi tu pleures ? Il ne s\'est rien passé.'], ['Elio', 'Rien du tout. Rentrons.']]
+  };
+
+  AW.META = [
+    { id: 'vie', name: 'Vitalité', desc: '+15 PV max', max: 5, cost: [8, 16, 28, 42, 60] },
+    { id: 'force', name: 'Résonance', desc: '+6 % dégâts', max: 5, cost: [10, 20, 34, 50, 70] },
+    { id: 'elan', name: 'Élan', desc: '+5 % vitesse', max: 3, cost: [10, 22, 40] },
+    { id: 'aimant', name: 'Attraction', desc: '+20 % rayon de ramassage', max: 3, cost: [6, 14, 26] },
+    { id: 'relance', name: 'Instinct', desc: '+1 relance de cartes par boucle', max: 3, cost: [12, 26, 45] },
+    { id: 'savoir', name: 'Mémoire vive', desc: 'Commence avec 1 carte de plus', max: 2, cost: [30, 65] },
+    { id: 'rembob', name: 'Rembobinage', desc: '+1 retour en arrière quand tu tombes', max: 2, cost: [40, 85], need: 'boucle' },
+    { id: 'echo', name: 'Écho combattant', desc: 'Ton fantôme de la boucle précédente attaque', max: 3, cost: [20, 45, 75] },
+    { id: 'choix', name: 'Clairvoyance', desc: '4 cartes au lieu de 3', max: 1, cost: [70] },
+    { id: 'sursis', name: 'Sursis', desc: '+15 s avant l\'effacement (au début)', max: 2, cost: [45, 90] }
   ];
 })();

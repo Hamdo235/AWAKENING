@@ -102,51 +102,63 @@
       }
     }
 
-    // Musique : boucle épique procédurale (batterie + basse + arpège)
+    // nouveaux sons de la boucle
+    pick() { if (!this.ok) return; this.tone('sine', 1500 + Math.random() * 400, 2400, 0.05, 0.05); }
+    zap() { if (!this.ok) return; this.noise(0.12, 4000, 3, 0.25, 'bandpass', 1500); this.tone('square', 1200, 200, 0.1, 0.06); }
+    grav() { if (!this.ok) return; this.tone('sine', 200, 40, 0.6, 0.35); this.noise(0.5, 300, 2, 0.2, 'lowpass', 60); }
+    tick() { if (!this.ok) return; this.tone('triangle', 2400, 2300, 0.04, 0.2); this.tone('sine', 600, 300, 0.3, 0.12, 0.02); }
+    slash() { if (!this.ok) return; this.noise(0.12, 6000, 2, 0.35, 'highpass'); this.tone('sawtooth', 2400, 600, 0.1, 0.07); }
+    shieldBreak() { if (!this.ok) return; this.noise(0.4, 5000, 1, 0.6, 'highpass', 800); [1320, 990, 660].forEach((f, i) => this.tone('square', f, f * 0.98, 0.12, 0.1, i * 0.05)); }
+    rewind() { if (!this.ok) return; this.tone('sawtooth', 200, 2400, 0.8, 0.18); this.noise(0.8, 300, 1, 0.4, 'bandpass', 5000); [0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach(d => this.tone('square', 3000, 2900, 0.02, 0.1, d)); }
+    erase() { if (!this.ok) return; this.tone('sine', 400, 30, 2.5, 0.4); this.noise(2.5, 8000, 0.5, 0.5, 'highpass', 200); }
+    memory() { if (!this.ok) return; [659, 784, 988, 1319].forEach((f, i) => { this.tone('sine', f, f, 0.9, 0.12, i * 0.12); this.tone('triangle', f * 2, f * 2, 0.5, 0.04, i * 0.12 + 0.05); }); }
+    radio() { if (!this.ok) return; this.noise(0.25, 2000, 4, 0.2, 'bandpass'); this.tone('square', 1000, 1000, 0.05, 0.06, 0.25); this.tone('square', 1000, 1000, 0.05, 0.06, 0.35); }
+    alarm() { if (!this.ok) return; for (let i = 0; i < 3; i++) this.tone('square', 880, 660, 0.25, 0.08, i * 0.3); }
+    card() { if (!this.ok) return; this.tone('triangle', 660, 1320, 0.15, 0.15); this.tone('sine', 1320, 1760, 0.25, 0.1, 0.06); }
+    setTension(k) { this.tension = k; }
+
+    // Musique : pulsation d'horloge, basse obsédante ; la tension monte avec le temps qui reste
     music(kind) {
       if (!this.ctx) return;
+      if (this.kind === kind && this.musicTimer) return;
       this.stopMusic(); this.kind = kind;
-      const c = this.ctx; const bpm = kind === 'menu' ? 92 : kind === 'boss' ? 150 : 138; const step = 60 / bpm / 4;
-      const roots = kind === 'menu' ? [57, 53, 55, 52] : [45, 45, 48, 43, 45, 45, 41, 43];
-      const scale = [0, 3, 5, 7, 10, 12, 15];
-      let i = 0; let next = c.currentTime + 0.1;
+      const c = this.ctx; let i = 0; let next = c.currentTime + 0.1;
       const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-      const note = (type, f, t, dur, vol, cut) => {
+      const note = (type, f, t, dur, vol, cut, q) => {
         const o = c.createOscillator(); o.type = type; o.frequency.value = f;
-        const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut || 2000;
+        const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut || 2000; fl.Q.value = q || 0.7;
         const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(fl); fl.connect(g); g.connect(this.mus); o.start(t); o.stop(t + dur + 0.02);
       };
-      const drum = (t, kick) => {
-        if (kick) { const o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); const g = c.createGain(); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 0.22); }
-        else { const s = c.createBufferSource(); s.buffer = this.noiseBuf; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1500; const g = c.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15); s.connect(f); f.connect(g); g.connect(this.mus); s.start(t, Math.random() * 0.5); s.stop(t + 0.16); }
-      };
-      const hat = (t) => { const s = c.createBufferSource(); s.buffer = this.noiseBuf; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000; const g = c.createGain(); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.04); s.connect(f); f.connect(g); g.connect(this.mus); s.start(t, Math.random() * 0.5); s.stop(t + 0.05); };
+      const click = (t, f, v) => { const s = c.createBufferSource(); s.buffer = this.noiseBuf; const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 6; const g = c.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.03); s.connect(fl); fl.connect(g); g.connect(this.mus); s.start(t, Math.random() * 0.5); s.stop(t + 0.04); };
+      const kick = t => { const o = c.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18); const g = c.createGain(); g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g); g.connect(this.mus); o.start(t); o.stop(t + 0.26); };
+      // progression en mineur : la, fa, do, sol
+      const prog = kind === 'menu' ? [57, 53, 60, 55] : kind === 'boss' ? [50, 50, 53, 48] : [45, 41, 48, 43];
+      const arp = [0, 7, 12, 15, 19, 15, 12, 7];
       const tick = () => {
+        const ten = kind === 'loop' ? (this.tension || 0) : kind === 'boss' ? 0.8 : 0;
+        const bpm = kind === 'menu' ? 80 : 112 + ten * 34, step = 60 / bpm / 4;
         while (next < c.currentTime + 0.25) {
-          const bar = Math.floor(i / 16) % roots.length, s = i % 16, root = roots[bar];
+          const s = i % 16, bar = Math.floor(i / 16) % prog.length, root = prog[bar], I = this.intensity || 0;
+          // tic-tac de l'horloge
+          if (s % 4 === 0) click(next, s % 8 === 0 ? 3200 : 2400, kind === 'menu' ? 0.12 : 0.22);
           if (kind === 'menu') {
-            if (s % 4 === 0) note('triangle', mtof(root - 12), next, step * 3.5, 0.35, 600);
-            if (s % 2 === 0) note('sine', mtof(root + 12 + scale[(i * 3 + bar) % 5]), next, step * 1.8, 0.1, 3000);
-            if (s === 0) note('sawtooth', mtof(root), next, step * 15, 0.05, 900);
+            if (s === 0) { note('triangle', mtof(root - 12), next, step * 15, 0.22, 500); note('sine', mtof(root + 3), next, step * 14, 0.05, 1500); }
+            if (s % 3 === 0) note('sine', mtof(root + 12 + arp[(i / 3 | 0) % 8]), next, step * 2.5, 0.07, 2600);
           } else {
-            const I = this.intensity || 0;
-            if (s === 0 || s === 8 || s === 10 || (kind === 'boss' && s === 3) || (I >= 1 && (s === 6 || s === 14)) || (I >= 2 && s % 2 === 0)) drum(next, true);
-            if (I >= 1 && s % 4 === 2) note('sawtooth', mtof(root + 24 + scale[(i + bar) % 7]), next, step * 0.8, 0.045, 3200);
-            if (I >= 2 && s % 2 === 1) note('square', mtof(root + 36 + scale[(i * 3) % 7]), next, step * 0.5, 0.03, 5000);
-            if (s === 4 || s === 12) drum(next, false);
-            if (s % 2 === 0) hat(next);
-            const bn = (s % 4 === 3) ? root + 12 : root;
-            note('sawtooth', mtof(bn - 12), next, step * 0.9, 0.22, 700);
-            if (s % 2 === 0) note('square', mtof(root + 12 + scale[((i >> 1) * 5 + bar * 2) % 7]), next, step * 1.6, 0.06, 2400);
-            if (s === 0) { note('sawtooth', mtof(root + 24), next, step * 8, 0.05, 1800); note('sawtooth', mtof(root + 31), next, step * 8, 0.04, 1800); }
+            if (s === 0 || s === 8 || (I >= 1 && s === 11) || (kind === 'boss' && s % 4 === 0)) kick(next);
+            if (s === 4 || s === 12) click(next, 1200, 0.35);
+            note('sawtooth', mtof(root - 12 + (s % 8 === 7 ? 12 : 0)), next, step * 0.85, 0.16, 380 + ten * 900 + I * 300, 4);
+            if (s % 2 === 0) note('square', mtof(root + 12 + arp[(i >> 1) % 8]), next, step * 1.4, 0.035 + ten * 0.02, 1800 + ten * 2000);
+            if (s === 0) note('sawtooth', mtof(root + 3), next, step * 16, 0.035, 900 + ten * 1200);
+            if (ten > 0.6 && s % 4 === 2) note('triangle', mtof(root + 24 + (s === 2 ? 3 : 7)), next, step, 0.05, 4000);
           }
           next += step; i++;
         }
       };
       tick(); this.musicTimer = setInterval(tick, 90);
     }
-    stopMusic() { if (this.musicTimer) clearInterval(this.musicTimer); this.musicTimer = null; }
+    stopMusic() { if (this.musicTimer) clearInterval(this.musicTimer); this.musicTimer = null; this.kind = null; }
   }
   AW.audio = new Audio();
 })();

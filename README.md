@@ -1,25 +1,26 @@
-# AWAKENING — The Power Within
+# AWAKENING — Les Dix Minutes
 
-Action-RPG 3D surnaturel, jouable dans Safari sur iPhone (installable sur l'écran d'accueil) et sur PC.
+Roguelite en boucle temporelle, jouable dans Safari sur iPhone (paysage, tactile, installable sur l'écran d'accueil).
 
-Elio Varn, coursier de 19 ans à Néo-Valcor, voit le Noyau — un fragment de Nul, le Vide originel — s'éveiller en lui.
-De simple humain, il devient un être capable de plier la réalité.
+À minuit, le Vide efface Néo-Valcor. Le Noyau d'Elio rembobine le temps : chaque boucle dure dix minutes,
+la ville est toujours la même, les mêmes événements arrivent aux mêmes heures… et Elio se souvient.
 
-## Contenu
-- **7 pouvoirs, 41 capacités** : Feu, Foudre, Télékinésie, Gravité, Temps, Espace, Vide.
-- **11 combinaisons** : enchaîne deux éléments en moins de 2,5 s (Feu + Gravité = Effondrement Météorique, etc.).
-- **6 stades d'Éveil** avec nouveaux déplacements : double saut, esquive, ruée aérienne, super-vitesse, lévitation, rebond mural, esquive-téléportation, vol libre. Mode ÉVEIL et 5 attaques ultimes.
-- **Combat** : combos au sol et en l'air, lanceur + poursuite aérienne, plongeon, attaque chargée, esquive parfaite (ralenti), parade, posture et exécutions.
-- **8 régions** (ville, district industriel, temple, forêt, montagnes, laboratoire, Faille, Vide) : toits praticables, objets à lancer, fragments cachés, coffres, camps d'ennemis, météo.
-- **8 chapitres, 22 missions**, 10 missions secondaires, **10 boss** à phases (dont 2 cachés) avec attaques signalées.
-- **Progression** : niveaux, 6 caractéristiques, arbres de compétences par élément, maîtrise, 19 équipements, succès.
-- **Modes** : Histoire, Exploration libre, Arène d'entraînement, Boss Rush, Survie, 4 Défis.
-- **Sauvegarde** : 3 emplacements, sauvegarde auto, export/import par code.
+**Jouer :** https://hamdo235.github.io/AWAKENING/
 
-## Commandes PC
-WASD bouger · souris (glisser / double-clic) caméra · clic gauche / J frappe · clic droit / K lourd · Espace saut · Maj esquive · X garde ·
-E / R / F capacités · Q élément suivant (1-7 direct) · G éveil · V ultime · T cible · M carte · Échap menu
+## Comment on joue
+- **Joystick** (n'importe où à gauche) : se déplacer. Les pouvoirs **tirent tout seuls**.
+- **RUPTURE** : esquive éclair (invulnérable). **ÉVEIL** : quand la jauge est pleine, surcharge du Noyau.
+- Clavier : ZQSD/WASD/flèches, Espace = Rupture, E = Éveil, Échap = pause.
+- Chaque niveau : choisis 1 carte parmi 3 (nouveau pouvoir, niveau, talent).
+- **Fusions** : deux pouvoirs au niveau 3 fusionnent (Plasma, Météore, Railgun, Singularité, Paradoxe, Flamme noire, Instant, Horizon, Trou noir, Éclipse).
+- **Boucliers élémentaires** : certains ennemis et boss ne cèdent qu'à un élément précis.
+- **Le mur du Vide** se referme sur la ville pendant les dix minutes.
+- **Chronologie** : convoi Helix, Mara au Marché, la Tour Helix, le Collecteur, les Archives, Kade, le Héraut.
+  Réunis les **trois Ancres dans la même boucle** pour briser le Héraut… et affronter Nul.
+- **Entre les boucles (le Seuil)** : fragments de mémoire → améliorations permanentes, souvenirs, chronologie.
+- Ton **fantôme** rejoue le trajet de ta boucle précédente. Le **rembobinage** te ramène quelques secondes en arrière quand tu tombes.
 
 ## Technique
-JavaScript + Three.js r149 (`vendor/`, licence MIT), sans outil de build. Personnages, effets, monde et sons générés en code.
-PWA : `manifest.json` + `sw.js` (hors connexion une fois servi en HTTPS).
+JavaScript + Three.js r149, sans build. Tout est généré en code : ville, personnages, effets, sons et musique (Web Audio).
+Fichiers : `core` (sauvegarde), `data` (pouvoirs, ennemis, chronologie, souvenirs), `render` (ville, Vide, effets),
+`input`, `powers`, `events` (chronologie, boss), `game` (boucle), `ui`.
