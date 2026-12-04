@@ -11,9 +11,16 @@ const JOBS: { file: string; clip?: string; name: string; inPlace?: boolean; loop
   { file: 'Xbot.glb', clip: 'run', name: 'mx_run', inPlace: true, loop: true },
   { file: 'samba.fbx', name: 'mx_samba_fbx', loop: true },
   { file: 'mixamo.fbx', name: 'mx_mixamo_fbx', loop: true },
+  { file: 'Fighting Idle.fbx', name: 'mxf_idle', loop: true },
+  { file: 'Punching Bag.fbx', name: 'mxf_punch', inPlace: true },
+  { file: 'Mma Kick.fbx', name: 'mxf_kick', inPlace: true },
+  { file: 'Center Block.fbx', name: 'mxf_block', loop: true },
+  { file: 'Head Hit.fbx', name: 'mxf_hit' },
+  { file: 'Knocked Down.fbx', name: 'mxf_knockdown' },
+  { file: 'Getting Up.fbx', name: 'mxf_getup' },
 ];
 async function load(file: string) {
-  const url = '/raw/' + file;
+  const url = '/raw/' + encodeURIComponent(file);
   if (file.endsWith('.fbx')) { const g = await new FBXLoader().loadAsync(url); return { root: g as THREE.Object3D, clips: g.animations }; }
   const g = await new GLTFLoader().loadAsync(url); return { root: g.scene as THREE.Object3D, clips: g.animations };
 }

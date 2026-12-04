@@ -77,12 +77,12 @@ function blob() {
 // ---------- combattants ----------
 interface Fighter { vrm: VRM; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; cur?: THREE.AnimationAction; curName: string; shadow: THREE.Mesh; base: THREE.Vector3; restContact: number; ground: boolean; face: number; tLoad: number }
 const BAKED: Record<string, BakedClip> = {};
-const MIXAMO = ['mx_idle', 'mx_walk', 'mx_run', 'mx_samba_fbx', 'mx_mixamo_fbx'];
+const MIXAMO = ['mxf_idle', 'mxf_punch', 'mxf_kick', 'mxf_block', 'mxf_hit', 'mxf_knockdown', 'mxf_getup', 'mx_idle', 'mx_walk', 'mx_run', 'mx_samba_fbx', 'mx_mixamo_fbx'];
 const LABELS: Record<string, string> = {
-  mx_idle: 'Attente', mx_idle2: 'Attente 2', mx_walk: 'Marche', mx_run: 'Course', mx_samba_fbx: 'Samba (FBX)', mx_mixamo_fbx: 'Clip FBX 2',
+  mxf_idle: 'Garde', mxf_punch: 'Poing', mxf_kick: 'Pied', mxf_block: 'Blocage', mxf_hit: 'Touché', mxf_knockdown: 'À terre', mxf_getup: 'Relevé', mx_idle: 'Attente', mx_idle2: 'Attente 2', mx_walk: 'Marche', mx_run: 'Course', mx_samba_fbx: 'Samba (FBX)', mx_mixamo_fbx: 'Clip FBX 2',
   kf_stance: 'Garde', kf_jump: 'Saut', kf_punch: 'Direct', kf_kick: 'Coup de pied', kf_block: 'Blocage', kf_hit: 'Touché', kf_knockdown: 'À terre', kf_getup: 'Relevé',
 };
-const GROUNDED = new Set(['mx_idle', 'mx_idle2', 'mx_walk']);
+const GROUNDED = new Set(['mx_idle', 'mx_walk', 'mxf_idle', 'mxf_block']);
 const fighters: Fighter[] = [];
 const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
 let modelUrl = './models/fighter.vrm';
